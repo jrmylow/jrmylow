@@ -1,0 +1,52 @@
+name: Update recent merged PRs
+
+on:
+  schedule:
+    - cron: '0 14 * * *'   # ~midnight Sydney; GitHub may run it late
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rewrite the merged PR list in README.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOGIN: jrmylow
+          TZ: Australia/Sydney
+        run: |
+          set -euo pipefail
+          gh api graphql --paginate --slurp -f login="$LOGIN" -f query='
+            query($login: String!, $endCursor: String) {
+              user(login: $login) {
+                pullRequests(first: 100, states: MERGED, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes { title url mergedAt baseRefName
+                    repository { nameWithOwner isPrivate owner { login } defaultBranchRef { name } } }
+                }
+              }
+            }' |
+          jq -r --arg login "$LOGIN" '
+            [.[].data.user.pullRequests.nodes[]
+              | select((.repository.isPrivate | not) and (.repository.owner.login | ascii_downcase) != ($login | ascii_downcase))]
+            | unique_by(.url) | sort_by(.mergedAt) | reverse | .[:50][]
+            | "- \(.mergedAt | fromdate | localtime | strftime("%Y-%m-%d")) · [\(.title | gsub("(?<c>[\\[\\]*_`<\\\\])"; "\\\(.c)"))](\(.url)) · \(.repository.nameWithOwner)"
+              + (if .baseRefName != .repository.defaultBranchRef.name then " (`\(.baseRefName)`)" else "" end)
+          ' > prs.md
+          [ -s prs.md ] || { echo "No PRs returned; leaving README unchanged."; exit 0; }
+          awk '/^<!-- BEGIN_RECENT_PRS -->$/ { print; while ((getline l < "prs.md") > 0) print l; skip = 1; next }
+               /^<!-- END_RECENT_PRS -->$/ { skip = 0 }
+               !skip' README.md > README.new
+          mv README.new README.md && rm prs.md
+
+      - name: Commit and push if changed
+        run: |
+          git diff --quiet -- README.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update recent merged PRs" && git pull --rebase && git push
