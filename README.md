@@ -5,6 +5,7 @@ Work in progress.
 <summary><strong>Recent merged pull requests</strong> · updated daily</summary>
 
 <!-- BEGIN_RECENT_PRS -->
+- 2026-12-23 · [Fix flake on "MODULE LOAD is blocked during atomic slot migration"](https://github.com/valkey-io/valkey/pull/6100) · valkey-io/valkey
 - 2026-12-18 · [Module Bug Fix: ZSET.ADD and ZSET.INCRBY with XX flags can leave an empty sorted set](https://github.com/valkey-io/valkey/pull/6049) · valkey-io/valkey
 - 2026-12-15 · [Raft Cluster: add apply-side validation for SET\_REPLICA\_OF and SLOT\_CHANGE](https://github.com/valkey-io/valkey/pull/5784) · valkey-io/valkey (`cluster-v2`)
 - 2026-12-09 · [Action bot review comments](https://github.com/DhruvilK7/valkey/pull/1) · DhruvilK7/valkey (`raft-hello-shard-id`)
